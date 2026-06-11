@@ -1,0 +1,100 @@
+version: 2
+
+# GOLD — the consumption-ready dimensional model (conformed dims + facts) and KPI marts.
+# Power BI / Sigma read this layer only.
+models:
+  - name: dim_product
+    description: Conformed product dimension, all markets, market-scoped surrogate key.
+    columns:
+      - name: product_sk
+        tests: [not_null, unique]
+      - name: market
+        tests:
+          - accepted_values: { values: ["uk", "us", "fr", "hk"] }
+      - name: source_product_id
+        tests: [not_null]
+
+  - name: dim_location
+    description: Conformed location/shop dimension, all markets.
+    columns:
+      - name: location_sk
+        tests: [not_null, unique]
+      - name: market
+        tests:
+          - accepted_values: { values: ["uk", "us", "fr", "hk"] }
+
+  - name: fct_stock_movement
+    description: >
+      Conformed stock-movement fact at movement grain, market-tagged. The single
+      source of truth for inter-shop movement and stock-variance reporting.
+    columns:
+      - name: stock_movement_sk
+        tests: [not_null, unique]
+      - name: product_sk
+        description: FK to dim_product. Referential integrity gates the release.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_product')
+              field: product_sk
+      - name: movement_direction
+        tests:
+          - accepted_values:
+              values: ["production", "sale", "transfer_in", "transfer_out", "other"]
+      - name: quantity
+        tests: [not_null]
+      - name: movement_value_gbp
+        tests: [not_null]
+
+  - name: stock_variance
+    description: >
+      Shop/product stock variance KPI. Expected on-hand vs net booked movements,
+      with breach flag at the business-agreed tolerance. Supports Appendix B supply-chain
+      and operational reporting.
+      KPI owner: Supply Chain data owner. Signed off: <date>. Legacy reference: SSRS
+      "Stock Variance by Shop" — used to frame the definition, NOT to replicate (strategy §3.2).
+    # Model CONTRACT: the column list + data types below are the enforced contract —
+    # a breaking change to gold cannot ship silently (strategy §2.4). Enforcement is
+    # toggled in the model file (stock_variance.sql) so it stays ON for Snowflake and
+    # OFF only for the local DuckDB demo, which has no `number` type.
+    columns:
+      - name: market
+        data_type: varchar
+        constraints: [{ type: not_null }]
+        tests:
+          - accepted_values: { values: ["uk", "us", "fr", "hk"] }
+      - name: source_product_id
+        data_type: integer
+        constraints: [{ type: not_null }]
+      - name: product_name
+        data_type: varchar
+      - name: product_number
+        data_type: varchar
+      - name: expected_on_hand_qty
+        data_type: number
+        constraints: [{ type: not_null }]
+      - name: net_movement_qty
+        data_type: number
+        constraints: [{ type: not_null }]
+      - name: variance_qty
+        data_type: number
+      - name: variance_pct
+        data_type: number(38,2) # percentage — keep 2 decimals
+      - name: total_movement_value_gbp
+        data_type: number(38,2) # currency — keep 2 decimals
+      - name: is_breach
+        data_type: boolean
+
+# Exposures map gold -> downstream BI, so we know the blast radius of any change
+# and lineage runs end to end (strategy §2.5).
+exposures:
+  - name: stock_variance_powerbi
+    type: dashboard
+    maturity: high
+    url: https://app.powerbi.com/groups/pret/reports/stock-variance
+    description: Power BI (F64) operational stock-variance dashboard for area managers.
+    depends_on:
+      - ref('stock_variance')
+    owner:
+      name: Supply Chain BI
+      email: bi@pret.example

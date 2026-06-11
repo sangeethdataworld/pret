@@ -1,0 +1,19 @@
+version: 2
+
+# US StarKIS estate. Schema is "broadly similar but not identical" to UK — the column
+# differences below are handled once in the US staging models, never downstream.
+sources:
+  - name: raw_us
+    database: bronze
+    schema: us_starkis
+    loader: fivetran
+    loaded_at_field: _fivetran_synced
+    freshness:
+      warn_after: { count: 10, period: minute }
+      error_after: { count: 15, period: minute }
+    tables:
+      - name: transaction_history # note: snake_case in US estate vs UK PascalCase-as-lower
+        description: Stock movement fact, US market.
+      - name: product
+      - name: location
+      - name: product_inventory

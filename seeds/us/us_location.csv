@@ -1,0 +1,4 @@
+location_id,location_name,cost_rate,_fivetran_synced
+1,Tool Crib,0.0000,2026-06-01 06:00:00
+10,Subassembly,12.2500,2026-06-01 06:00:00
+50,Miscellaneous Storage,0.0000,2026-06-01 06:00:00

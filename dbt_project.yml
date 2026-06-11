@@ -1,0 +1,61 @@
+name: pret_gofaster
+version: "1.0.0"
+config-version: 2
+
+profile: pret_gofaster
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+# Strict medallion: three published layers — BRONZE, SILVER, GOLD.
+#   BRONZE  = raw per-market landing (the RAW... now BRONZE database; Fivetran/seed).
+#   SILVER  = cleansing + conforming transforms (per-market staging + cross-market
+#             intermediate), materialised as VIEWS — the single integrated layer.
+#   GOLD    = consumption-ready dimensional model (conformed dims + facts) + KPI marts,
+#             materialised as TABLES; high-volume fact is incremental to hold the SLA.
+# Power BI / Sigma read GOLD only.
+models:
+  pret_gofaster:
+    staging:
+      +materialized: view
+      +schema: silver
+    intermediate:
+      +materialized: view
+      +schema: silver
+    marts:
+      gold:
+        +materialized: table
+        +schema: gold
+        fct_stock_movement:
+          +materialized: incremental
+          +incremental_strategy: merge
+          +unique_key: stock_movement_sk
+
+# Markets we ingest. Each is an isolated bronze schema; new markets are added here.
+vars:
+  markets: ["uk", "us"] # FR, HK added as they onboard
+  stock_variance_tolerance_pct: 1.0 # business-agreed reconciliation tolerance
+
+# --- ADVENTUREWORKS EXTRACT → BRONZE LANDING ----------------------------------
+# Seeds carry a representative AdventureWorks extract and load into the BRONZE database
+# (bronze.uk_starkis / bronze.us_starkis), aliased to the real source table names. This
+# stands in for what Fivetran log-based CDC lands in production. The dbt source()
+# definitions read bronze.* — so the same models run whether the data was seeded here
+# or landed by Fivetran.
+seeds:
+  pret_gofaster:
+    +quote_columns: false
+    +database: bronze # land into the BRONZE database, not ANALYTICS
+    uk:
+      +schema: uk_starkis
+      uk_transactionhistory: { +alias: transactionhistory }
+      uk_product: { +alias: product }
+      uk_location: { +alias: location }
+      uk_productinventory: { +alias: productinventory }
+    us:
+      +schema: us_starkis
+      us_transaction_history: { +alias: transaction_history }
+      us_product: { +alias: product }
+      us_location: { +alias: location }
+      us_product_inventory: { +alias: product_inventory }

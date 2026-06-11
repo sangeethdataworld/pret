@@ -1,0 +1,4 @@
+product_id,product_name,product_number,subcategory_id,standard_cost,_fivetran_synced
+708,Sport-100 Helmet Black,HL-U509,31,13.0863,2026-06-01 06:00:00
+711,Sport-100 Helmet Blue,HL-U509-B,31,13.0863,2026-06-01 06:00:00
+680,HL Road Frame Black 58,FR-R92B-58,18,1059.3100,2026-06-01 06:00:00

@@ -1,0 +1,13 @@
+# dbt + local DuckDB demo artifacts (generated; not part of the deliverable)
+.venv/
+target/
+dbt_packages/
+logs/
+raw.duckdb
+raw.duckdb.wal
+package-lock.yml
+
+# Secrets — never commit the active profile or any local env file
+profiles.yml
+.env
+*.local.yml

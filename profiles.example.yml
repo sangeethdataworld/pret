@@ -1,0 +1,25 @@
+# Template for the Snowflake profile. Copy to profiles.yml (git-ignored) — or just
+# export the environment variables below and use the committed profiles.yml as-is.
+#
+# Required environment variables:
+#   SNOWFLAKE_ACCOUNT    e.g. ab12345.west-europe.azure   or   MYORG-MYACCOUNT
+#   SNOWFLAKE_USER       e.g. rajeshbiworld
+#   SNOWFLAKE_PASSWORD   (never commit; rotate after the exercise)
+#   SNOWFLAKE_ROLE       optional, defaults to ACCOUNTADMIN
+#   SNOWFLAKE_WAREHOUSE  optional, defaults to COMPUTE_WH
+#
+# Production hardening (not used in this demo): prefer key-pair or OAuth auth over a
+# password, a least-privilege `transformer` role, and PrivateLink networking (§1.5).
+pret_gofaster:
+  target: prod
+  outputs:
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH') }}"
+      database: ANALYTICS
+      schema: PUBLIC
+      threads: 8

@@ -1,0 +1,22 @@
+version: 2
+
+# Bronze = raw landing from Fivetran log-based CDC, one schema per market, immutable.
+# Source freshness is the first SLA tripwire: warn before the 15-min budget is spent.
+sources:
+  - name: raw_uk
+    database: bronze
+    schema: uk_starkis # AdventureWorks Production schema, UK market
+    loader: fivetran
+    loaded_at_field: _fivetran_synced
+    freshness:
+      warn_after: { count: 10, period: minute }
+      error_after: { count: 15, period: minute } # the committed SLA
+    tables:
+      - name: transactionhistory
+        description: Stock movement fact (StarKIS StockMovements equivalent).
+      - name: product
+        description: Product master.
+      - name: location
+        description: Location / shop master.
+      - name: productinventory
+        description: On-hand quantity by product and location (expected stock).

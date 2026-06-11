@@ -1,0 +1,43 @@
+version: 2
+
+# Staging tests are the first business-rule tier (strategy §2.4).
+# Same contract asserted for every market, so drift in one estate fails fast.
+models:
+  - name: stg_uk__stock_movements
+    description: UK stock movements conformed to the common contract.
+    columns:
+      - name: source_transaction_id
+        tests: [not_null]
+      - name: movement_type
+        tests:
+          - accepted_values:
+              values: ["production", "sale", "transfer", "other"]
+      - name: quantity
+        tests: [not_null]
+      - name: currency_code
+        tests:
+          - accepted_values: { values: ["GBP"] }
+
+  - name: stg_us__stock_movements
+    description: US stock movements conformed to the common contract.
+    columns:
+      - name: source_transaction_id
+        tests: [not_null]
+      - name: movement_type
+        tests:
+          - accepted_values:
+              values: ["production", "sale", "transfer", "other"]
+      - name: quantity
+        tests: [not_null]
+      - name: currency_code
+        tests:
+          - accepted_values: { values: ["USD"] }
+
+  - name: stg_uk__products
+    columns:
+      - name: source_product_id
+        tests: [not_null]
+  - name: stg_us__products
+    columns:
+      - name: source_product_id
+        tests: [not_null]
